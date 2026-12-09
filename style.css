@@ -322,6 +322,19 @@ canvas { image-rendering: pixelated; }
 .difficulty-text small { font-size: .69rem; font-weight: 700; color: var(--soft-ink); margin-left: 4px; }
 .duration { font: 900 1.18rem/1 var(--numbers); white-space: nowrap; }
 .duration span { margin-left: 2px; font: 800 .71rem/1 var(--japanese); }
+.stop-button {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  padding: 4px 8px;
+  border: 1px solid var(--orange);
+  background: #f9e1d7;
+  color: var(--orange);
+  font-size: .88rem;
+  font-weight: 900;
+}
+.stop-button:hover:enabled { background: #f4cdbd; }
+.stop-button:disabled { cursor: default; background: #f1efe6; border-color: #c7c9b7; color: var(--soft-ink); }
 
 .rules { margin-top: 24px; scroll-margin-top: 12px; border-top: var(--border); padding-top: 10px; }
 .rules h2 { font-size: .88rem; font-weight: 900; }
@@ -486,6 +499,7 @@ canvas { image-rendering: pixelated; }
   .difficulty-options { gap: 3px; }
   .duration { font-size: .96rem; }
   .duration span { font-size: .62rem; }
+  .stop-button { margin-top: 6px; font-size: .78rem; }
 }
 @media (max-width: 390px) {
   .brand { gap: 6px; font-size: .88rem; }

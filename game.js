@@ -1,10 +1,10 @@
 "use strict";
 
 const difficulties = {
-  regional: { name: "地区選抜", seconds: 4 },
-  koshien: { name: "甲子園", seconds: 3 },
-  jleague: { name: "Ｊリーグ", seconds: 2 },
-  major: { name: "メジャーリーグ", seconds: 1 },
+  regional: { name: "地区選抜", seconds: 4, minFactor: 1 },
+  koshien: { name: "甲子園", seconds: 3, minFactor: 2 },
+  jleague: { name: "Ｊリーグ", seconds: 2, minFactor: 3 },
+  major: { name: "メジャーリーグ", seconds: 1.5, minFactor: 3 },
 };
 
 const opponentScore = 10;
@@ -15,6 +15,7 @@ const answer = get("answer");
 const resultPanel = get("result-panel");
 const finishPanel = get("finish-panel");
 const startButton = get("start-button");
+const stopButton = get("stop-button");
 const difficultyInputs = [...document.querySelectorAll('input[name="difficulty"]')];
 const fieldBases = [...document.querySelectorAll(".field-base")];
 const mapBases = [...document.querySelectorAll(".base-map [data-base]")];
@@ -29,7 +30,7 @@ let problem;
 let deadline;
 let validAnswer = "";
 let frame;
-let pitchTimeout;
+let phaseTimeout;
 let soundOn = true;
 let audioContext;
 
@@ -60,8 +61,9 @@ function recordPitch(game, correct) {
 function nextProblem() {
   if (deck.length === 0) {
     const previous = problem;
-    for (let left = 1; left <= 9; left += 1) {
-      for (let right = 1; right <= 9; right += 1) {
+    const { minFactor } = difficulty;
+    for (let left = minFactor; left <= 9; left += 1) {
+      for (let right = minFactor; right <= 9; right += 1) {
         deck.push([left, right]);
       }
     }
@@ -85,6 +87,11 @@ function setPhase(next) {
 function setStatus(text, detail) {
   get("field-status").textContent = text;
   get("batter-label").textContent = detail;
+}
+
+function setGameControls(playing) {
+  stopButton.disabled = !playing;
+  difficultyInputs.forEach((option) => { option.disabled = playing; });
 }
 
 function showScore(scored = false) {
@@ -124,10 +131,28 @@ function beginGame() {
   pitchPanel.hidden = false;
   get("active-difficulty").hidden = false;
   get("active-difficulty").textContent = difficulty.name + " ・ " + difficulty.seconds + "秒";
-  difficultyInputs.forEach((option) => { option.disabled = true; });
+  setGameControls(true);
   showScore();
   preparePitch();
   answer.focus({ preventScroll: true });
+}
+
+function stopGame() {
+  window.clearTimeout(phaseTimeout);
+  window.cancelAnimationFrame(frame);
+  setPhase("idle");
+  delete stage.dataset.reaction;
+  pitchPanel.hidden = true;
+  resultPanel.hidden = true;
+  answer.value = "";
+  validAnswer = "";
+  startButton.hidden = false;
+  get("active-difficulty").hidden = true;
+  setGameControls(false);
+  game = newGame();
+  showScore();
+  setStatus("試合を中止しました", "試合開始で新しい試合が始まります");
+  startButton.focus({ preventScroll: true });
 }
 
 function preparePitch() {
@@ -135,7 +160,7 @@ function preparePitch() {
   delete stage.dataset.reaction;
   setPhase("windup");
   setStatus("投球準備", game.batter + "人目の打者");
-  window.setTimeout(throwPitch, 780);
+  phaseTimeout = window.setTimeout(throwPitch, 780);
 }
 
 function throwPitch() {
@@ -160,7 +185,7 @@ function throwPitch() {
   }
 
   showTime();
-  pitchTimeout = window.setTimeout(judgePitch, allotted);
+  phaseTimeout = window.setTimeout(judgePitch, allotted);
 }
 
 function updateAnswer() {
@@ -172,7 +197,7 @@ function updateAnswer() {
 
 function judgePitch() {
   if (phase !== "pitch") return;
-  window.clearTimeout(pitchTimeout);
+  window.clearTimeout(phaseTimeout);
   window.cancelAnimationFrame(frame);
   setPhase("result");
   const expected = problem[0] * problem[1];
@@ -200,7 +225,7 @@ function judgePitch() {
   playSound(kind);
 
   const gameOver = game.score > opponentScore || game.outs === 3;
-  window.setTimeout(gameOver ? finishGame : preparePitch, gameOver ? 1720 : 1500);
+  phaseTimeout = window.setTimeout(gameOver ? finishGame : preparePitch, gameOver ? 1720 : 1500);
 }
 
 function finishGame() {
@@ -208,7 +233,7 @@ function finishGame() {
   resultPanel.hidden = true;
   pitchPanel.hidden = true;
   finishPanel.hidden = false;
-  difficultyInputs.forEach((option) => { option.disabled = false; });
+  setGameControls(false);
 
   const won = game.score > opponentScore;
   const tied = game.score === opponentScore;
@@ -428,6 +453,7 @@ document.querySelectorAll("[data-sprite]").forEach((canvas) => drawSprite(canvas
 game = newGame();
 showScore();
 startButton.addEventListener("click", beginGame);
+stopButton.addEventListener("click", stopGame);
 get("replay-button").addEventListener("click", beginGame);
 answer.addEventListener("beforeinput", (event) => {
   if (phase !== "pitch" || performance.now() > deadline) event.preventDefault();
