@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3e8">
+  <meta name="description" content="九回裏、0対10。九九の速算でヒットをつなぎ、逆転サヨナラを狙う野球ゲーム。">
+  <title>九九ベースボール｜九回裏の逆転劇</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="九九ベースボールの先頭へ">
+        <span class="brand-mark" aria-hidden="true"><canvas data-sprite="ball"></canvas></span>
+        <span>九九ベースボール</span>
+      </a>
+      <div class="topbar-actions">
+        <button id="sound-toggle" class="quiet-button" type="button" aria-pressed="true">
+          <canvas class="icon" data-sprite="sound" aria-hidden="true"></canvas><span>効果音</span>
+        </button>
+        <a class="quiet-button" href="#rules"><span class="help-icon" aria-hidden="true">?</span>遊び方</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro" aria-labelledby="title">
+      <p class="intro-tag"><span class="flag" aria-hidden="true"></span> 最終回チャレンジ</p>
+      <h1 id="title">九回裏の<span>逆転劇</span></h1>
+      <p class="intro-copy">0対10からスタート。九九を解いて、逆転サヨナラを狙え！</p>
+    </section>
+
+    <div class="game-layout">
+      <section class="field-card" aria-labelledby="field-title">
+        <div class="field-header">
+          <h2 id="field-title"><span class="live-dot" aria-hidden="true"></span> グラウンド</h2>
+          <span class="inning-chip">九回裏</span>
+        </div>
+        <div id="stage" class="stage" data-phase="idle">
+          <div class="field-art" aria-hidden="true"></div>
+          <div class="field-shade" aria-hidden="true"></div>
+          <div class="stadium-score" aria-hidden="true"><span>相手<b>10</b></span><span>あなた<b id="stadium-score">0</b></span></div>
+          <div class="field-actors" aria-hidden="true">
+            <span class="field-base" data-base="2"><span></span><canvas data-sprite="runner"></canvas></span>
+            <span class="field-base" data-base="3"><span></span><canvas data-sprite="runner"></canvas></span>
+            <span class="field-base" data-base="1"><span></span><canvas data-sprite="runner"></canvas></span>
+            <canvas id="pitcher" class="actor pitcher" data-sprite="pitcher"></canvas>
+            <canvas class="actor catcher" data-sprite="catcher"></canvas>
+            <canvas id="batter" class="actor batter" data-sprite="batter"></canvas>
+            <span class="pitch-flight"></span>
+          </div>
+
+          <div id="pitch-panel" class="pitch-panel" hidden>
+            <div class="pitch-heading">
+              <span class="pitch-label">制限時間</span>
+              <div class="pitch-track" aria-hidden="true"><span id="timer-fill"></span></div>
+              <span class="timer-readout" aria-hidden="true"><span id="timer-number">4.0</span> 秒</span>
+            </div>
+            <div class="pitch-inner">
+              <div class="flying-ball" aria-hidden="true"><canvas data-sprite="ball"></canvas></div>
+              <form id="pitch-form" class="pitch-form" autocomplete="off">
+                <label id="question" class="question" for="answer">九九</label>
+                <span class="equals" aria-hidden="true">=</span>
+                <div class="answer-controls">
+                  <input id="answer" type="text" inputmode="numeric" enterkeyhint="go" placeholder="？" aria-label="九九の答え" autocomplete="off" spellcheck="false">
+                  <button class="swing-button" type="submit">打つ</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div id="result-panel" class="result-panel" aria-hidden="true" hidden>
+            <div class="result-copy">
+              <div id="result-label" class="result-label"></div>
+              <p id="result-title" class="result-title"></p>
+              <p id="result-detail" class="result-detail"></p>
+            </div>
+          </div>
+
+          <div id="finish-panel" class="finish-panel" hidden>
+            <div class="finish-card">
+              <p class="finish-tag">試合終了</p>
+              <h3 id="finish-title" tabindex="-1"></h3>
+              <div class="final-score">
+                <div><span>あなた</span><strong id="final-player"></strong></div>
+                <span class="final-separator" aria-hidden="true">–</span>
+                <div><span>相手</span><strong>10</strong></div>
+              </div>
+              <p id="finish-detail"></p>
+              <button id="replay-button" class="primary-button" type="button">もう一度挑戦</button>
+            </div>
+          </div>
+        </div>
+        <div class="field-dock">
+          <div class="field-status">
+            <p id="field-status" aria-live="polite">打席に入ろう！</p>
+            <span id="batter-label">試合開始で投球が始まります</span>
+          </div>
+          <button id="start-button" class="primary-button" type="button"><span class="play-icon" aria-hidden="true"></span>試合開始</button>
+          <span id="active-difficulty" class="active-difficulty" hidden></span>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="試合状況と設定">
+        <section class="scoreboard" aria-labelledby="score-title">
+          <div class="score-header">
+            <h2 id="score-title">スコアボード</h2>
+            <span>九回裏</span>
+          </div>
+          <div class="score-teams">
+            <div class="team opponent"><span>相手</span><strong>10</strong></div>
+            <div class="team player"><span>あなた</span><strong id="player-score">0</strong></div>
+          </div>
+          <div class="score-footer">
+            <div class="counts">
+              <div class="count-row"><span>ストライク</span><div id="strikes" class="lamps" role="img" aria-label="ストライク 0個"><i></i><i></i><i></i></div></div>
+              <div class="count-row"><span>アウト</span><div id="outs" class="lamps" role="img" aria-label="アウト 0個"><i></i><i></i><i></i></div></div>
+            </div>
+            <div id="base-map" class="base-map" role="img" aria-label="ランナーなし">
+              <span data-base="2"></span><span data-base="3"></span><span data-base="1"></span>
+            </div>
+          </div>
+        </section>
+
+        <fieldset class="difficulty">
+          <legend>難易度</legend>
+          <div class="difficulty-options">
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="regional" checked>
+              <span class="difficulty-body"><span class="difficulty-text">地区選抜 <small>かんたん</small></span><span class="duration">4<span>秒</span></span></span>
+            </label>
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="koshien">
+              <span class="difficulty-body"><span class="difficulty-text">甲子園 <small>ふつう</small></span><span class="duration">3<span>秒</span></span></span>
+            </label>
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="jleague">
+              <span class="difficulty-body"><span class="difficulty-text">Ｊリーグ <small>むずかしい</small></span><span class="duration">2<span>秒</span></span></span>
+            </label>
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="major">
+              <span class="difficulty-body"><span class="difficulty-text">メジャーリーグ <small>最高難度</small></span><span class="duration">1<span>秒</span></span></span>
+            </label>
+          </div>
+        </fieldset>
+      </aside>
+    </div>
+
+    <section class="rules" id="rules" aria-labelledby="rules-title">
+      <h2 id="rules-title">遊び方</h2>
+      <div class="rules-grid">
+        <div class="rule"><div class="rule-icon rule-key" aria-hidden="true">×</div><div><h3>九九に答える</h3><p>数字を入力し、エンターキーか「打つ」で判定。時間切れでも入力中の答えを判定します。</p></div></div>
+        <div class="rule"><div class="rule-icon rule-base" aria-hidden="true"><span></span></div><div><h3>ヒットをつなぐ</h3><p>正解で打者と走者が一つ進塁。満塁でヒットを打つたびに1点が入ります。</p></div></div>
+        <div class="rule"><div class="rule-icon rule-out" aria-hidden="true"><i></i><i></i><i></i></div><div><h3>3アウトまでに逆転</h3><p>不正解と無回答はストライク。3つで三振、3アウトで試合終了です。11点でサヨナラ勝ち！</p></div></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
