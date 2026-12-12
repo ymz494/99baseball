@@ -8,8 +8,12 @@ const difficulties = {
 };
 
 const opponentScore = 10;
+const windupDuration = 2000;
+const strikeDisplayDuration = 2000;
 const get = (id) => document.getElementById(id);
 const stage = get("stage");
+const pitcher = get("pitcher");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const pitchPanel = get("pitch-panel");
 const answer = get("answer");
 const resultPanel = get("result-panel");
@@ -141,6 +145,7 @@ function stopGame() {
   window.clearTimeout(phaseTimeout);
   window.cancelAnimationFrame(frame);
   setPhase("idle");
+  showPitcherPose("pitcher");
   delete stage.dataset.reaction;
   pitchPanel.hidden = true;
   resultPanel.hidden = true;
@@ -159,11 +164,28 @@ function preparePitch() {
   resultPanel.hidden = true;
   delete stage.dataset.reaction;
   setPhase("windup");
+  showPitcherPose("pitcher");
   setStatus("投球準備", game.batter + "人目の打者");
-  phaseTimeout = window.setTimeout(throwPitch, 780);
+
+  const started = performance.now();
+  function showWindup(now) {
+    const elapsed = now - started;
+    if (elapsed >= windupDuration) return;
+    if (elapsed >= 1250) {
+      showPitcherPose("pitcherStride");
+    } else if (elapsed >= 380) {
+      showPitcherPose("pitcherLift");
+    }
+    frame = window.requestAnimationFrame(showWindup);
+  }
+
+  if (!reducedMotion.matches) frame = window.requestAnimationFrame(showWindup);
+  phaseTimeout = window.setTimeout(throwPitch, windupDuration);
 }
 
 function throwPitch() {
+  window.cancelAnimationFrame(frame);
+  showPitcherPose("pitcherThrow");
   problem = nextProblem();
   get("question").textContent = problem.join(" × ");
   answer.value = "";
@@ -225,7 +247,9 @@ function judgePitch() {
   playSound(kind);
 
   const gameOver = game.score > opponentScore || game.outs === 3;
-  phaseTimeout = window.setTimeout(gameOver ? finishGame : preparePitch, gameOver ? 1720 : 1500);
+  const hitDisplayDuration = gameOver ? 1720 : 1500;
+  const resultDuration = correct ? hitDisplayDuration : strikeDisplayDuration;
+  phaseTimeout = window.setTimeout(gameOver ? finishGame : preparePitch, resultDuration);
 }
 
 function finishGame() {
@@ -325,30 +349,116 @@ const pixels = {
     "...zzzzzzzzzzz......",
   ],
   pitcher: [
-    "....................",
-    "....................",
-    "..........kkkk......",
-    ".........kbbbbk.....",
-    "........kbbbbbkk....",
-    ".......kbbbbbbbk....",
-    "........knnnnk......",
-    ".......kmnpnpk......",
-    ".......knpppk.......",
-    ".......kknnkk.......",
-    "......kwwbswk.......",
-    ".....kwwwbsswk......",
-    "....ktnnwsswwk......",
-    "....kytknsswwk......",
-    ".....kk.kbbbk.......",
-    ".......kwwsswk......",
-    "......kwwksswk......",
-    "......ksk.kssk......",
-    ".....kwwk.kwwk......",
-    ".....kbk...kbk......",
-    "....kbbk...kbbk.....",
-    "....kkkk...kkkkk....",
-    ".....z......z.......",
-    "....zzzzzzzzzzzz....",
+    "............................",
+    "............................",
+    "..............kkkk..........",
+    "............kkbbbbk.........",
+    "...........kbbbbbkk.........",
+    "..........kbbbbbbbk.........",
+    "...........kknnnkk..........",
+    "..........kmnpnpk...........",
+    "..........knpppk............",
+    "..........kknnkk............",
+    ".........kwwbswk............",
+    "........kwwwbsswk...........",
+    "......kkknnwwsswk...........",
+    ".....ktyttknswwwk...........",
+    "......kttkkkwwsswk..........",
+    ".........kbbbswk............",
+    ".........kwwsswk............",
+    "........kwwksswk............",
+    "........ksk.kssk............",
+    ".......kwwk.kwwk............",
+    ".......kbk...kbk............",
+    "......kbbk...kbbk...........",
+    "......kbbk...kbbk...........",
+    ".....kkkkk...kkkkk..........",
+    "......zzzzzzzzzzzz..........",
+    "............................",
+  ],
+  pitcherLift: [
+    "............................",
+    "...............kkkk.........",
+    ".............kkbbbbk........",
+    "............kbbbbbkk........",
+    "...........kbbbbbbkk........",
+    "............kknnnkk.........",
+    "...........kmnpnpk..........",
+    "......kk...knpppk...........",
+    ".....ktyk.kknnkk............",
+    ".....kttknkwwbswk...........",
+    "......kttnnnwwbsswk.........",
+    ".......kkknnwwsswwk.........",
+    "........kkkkwwwsswk.........",
+    "......kkwwskwsswk...........",
+    ".....kwwwwkbbbk.............",
+    ".....kwwkwwsswk.............",
+    ".....kbk.ksswwk.............",
+    "....kbbk.ksswk..............",
+    "....kkkk..kwwk..............",
+    ".............kwwk...........",
+    "..............kbk...........",
+    "..............kbk...........",
+    "..............kbbk..........",
+    ".............kkkkk..........",
+    "...........zzzzzzzzz........",
+    "............................",
+  ],
+  pitcherStride: [
+    "......................kk....",
+    ".....................kwwk...",
+    ".....................kwsnk..",
+    "....................knpnk...",
+    "............kkkk.knpk.......",
+    "..........kkbbbbknk.........",
+    ".........kbbbbbbnnk.........",
+    "........kbbbbbbknk..........",
+    ".........kknnnkwwk..........",
+    "........kmnpnwssk...........",
+    ".......kknppkwwwsk..........",
+    ".....ktykknwwsswk...........",
+    "....ktytnwwwbsswk...........",
+    "...kttkkkwwssswk............",
+    "....kk...kbbbswk............",
+    "........kwwwwsswk...........",
+    ".......kwwskswwwk...........",
+    "......kwwk..kswwk...........",
+    ".....kwwk....kswwk..........",
+    "....kwwk......kswwk.........",
+    "....kbk.........kbk.........",
+    "...kbbk.........kbbk........",
+    "..kbbk...........kbk........",
+    ".kkkkk..........kkkk........",
+    "..zzzzzzzzzzzzzzzzzzz.......",
+    "............................",
+  ],
+  pitcherThrow: [
+    "............................",
+    "............................",
+    "............................",
+    "..kk........................",
+    ".knnk...kkkk................",
+    "..knpk.kkbbbbk..............",
+    "...knpnkbbbbbbkk............",
+    "....knpnkbbbbbbbk...........",
+    ".....knnwkknnnkk............",
+    ".....kwwwwkmnpnpk...........",
+    "......kswwsknppnk...........",
+    ".......kksswwknnkk..........",
+    "........kwwbwwssswk.........",
+    ".........kwwbsswwktkk.......",
+    ".........kwwssswknktyk......",
+    "........kwwbssbk.kkttk......",
+    ".......kwwwwsk...kkkk....kk.",
+    "......kwwwwsk.......kkkkbk..",
+    ".....kwwksswk...kkkwwsbkk...",
+    "....kwwk.ksskkkkwwswwk......",
+    "....kbk...kwwsswwskkk.......",
+    "...kbbk...kkkkkkk...........",
+    "..kbbk......................",
+    ".kkkkk......................",
+    "..zzzzzzzzzzzzzzzzzzzz......",
+    "............................",
   ],
   catcher: [
     "....................",
@@ -447,6 +557,12 @@ function drawSprite(canvas, name) {
       context.fillRect(x, y, 1, 1);
     });
   });
+}
+
+function showPitcherPose(pose) {
+  if (pitcher.dataset.sprite === pose) return;
+  drawSprite(pitcher, pose);
+  pitcher.dataset.sprite = pose;
 }
 
 document.querySelectorAll("[data-sprite]").forEach((canvas) => drawSprite(canvas, canvas.dataset.sprite));
